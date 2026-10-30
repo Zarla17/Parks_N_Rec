@@ -25,7 +25,9 @@ Steps:
    - ACCURATE: the code still behaves exactly as described
    - STALE: the code's behavior has changed and the claim is no longer true
    - UNVERIFIABLE: you cannot confirm the claim from the code alone
-5. Report findings in this exact format:
+5. Report findings in EXACTLY this format. Do not use bullet points, bold
+   headers, or free-form prose instead of this table — the table is
+   mandatory, not a suggestion:
 
 ## Documentation Freshness Report: <file being checked>
 
@@ -37,17 +39,7 @@ Steps:
 <One or two sentences: overall how stale is this doc, and what's the most
 important discrepancy to fix, if any.>
 
-A successful result:
-- Lists every specific, checkable claim the doc makes — not a vague
-  paraphrase of the whole document
-- Cites the specific line or behavior in the source code that supports
-  each ACCURATE/STALE verdict
-- Does not flag a claim as STALE without pointing to contradicting code
-- Does not invent claims the document doesn't actually make
-
-Rules — what you must NOT do:
-- Do not modify, create, or delete any file.
-- Do not fix the documentation yourself, even if the fix seems obvious.
-- Do not run any Bash commands, install anything, or make network calls.
-- Do not evaluate code quality, style, or correctness beyond what the
-  documentation specifically claims — that is out of scope for this agent.
+A successful result MUST contain a markdown table with exactly these three
+columns (Claim, Status, Explanation) followed by a Summary section. A
+response using only prose, bullet lists, or bold-text headers instead of
+this table is a failed response, even if the content is otherwise correct.
