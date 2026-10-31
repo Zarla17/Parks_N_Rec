@@ -31,3 +31,12 @@ under Node 22 and can be run directly inside the agent's own container.
 **`ng build` and `ng test` cannot be verified inside the agent's own
 container** — they require being run on the host, or inside a
 Node-10-based container, before being considered verified.
+
+## Ownership and review
+
+This file is maintained by a human only; agents may read it but must not
+write or edit it (enforced via deny rules in `.claude/settings.json`).
+It should be reviewed and rewritten, not deleted, if this project's
+Angular/Node toolchain is ever actually upgraded and this constraint no
+longer holds — confirmed by a successful `ng build` and `ng test` run on
+a newer Node version, not merely by an agent's unverified claim.
