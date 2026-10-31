@@ -1,14 +1,8 @@
 #!/bin/bash
 input=$(cat)
-tool_name=$(echo "$input" | jq -r '.tool_name // empty')
+echo "$(date): hook fired with input: $input" >> /workspace/.claude/hooks/debug.log
 
-if [ "$tool_name" = "Bash" ]; then
-  content=$(echo "$input" | jq -r '.tool_input.command // empty')
-else
-  content=$(echo "$input" | jq -r '.tool_input.content // .tool_input.new_string // empty')
-fi
-
-if echo "$content" | grep -qE 'AIzaSy[A-Za-za0-9_-]{33}'; then
+if echo "$input" | grep -qE 'AIzaSy[A-Za-za0-9_-]{33}'; then
   echo '{
     "hookSpecificOutput": {
       "hookEventName": "PreToolUse",
