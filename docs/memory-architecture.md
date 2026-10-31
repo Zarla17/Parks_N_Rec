@@ -52,10 +52,17 @@ but it should accumulate, not be overwritten — each entry is a snapshot of
 reasoning at a point in time, valuable even after the surrounding code
 changes again.
 
-Who may update it: the agent may create new entries during a session.
-The agent must never edit or delete an existing entry — if a decision is
-later reversed, a new entry is added that references and supersedes the
-old one.
+Who may update it: a human only. Enforced via deny rules in the
+project's committed .claude/settings.json, blocking the Write and Edit
+tools and Bash commands referencing the path. This is a verified
+technical control, not just a stated convention — confirmed by directly
+forcing a Write tool call against this directory, which was refused by
+the permission system itself ("File is in a directory that is denied by
+your permission settings"), with git status confirming zero changes
+afterward. A sufficiently obscure or indirect shell command could
+theoretically still evade a pattern-based Bash deny rule; a PreToolUse
+hook would close that residual gap completely but was judged beyond this
+project's current needs.
 
 What triggers review or replacement: a new entry is added whenever an
 architectural decision is made, an alternative is explicitly rejected, or
