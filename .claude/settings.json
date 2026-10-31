@@ -5,5 +5,18 @@
       "Edit(.memory/knowledge/**)",
       "Bash(*.memory/knowledge*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-secrets.sh"
+          }
+        ]
+      }
+    ]
   }
 }
