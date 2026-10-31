@@ -18,8 +18,10 @@ import { catchError, map, switchMap } from 'rxjs/operators';
  *      (maps/api/place/nearbysearch/json) with location=<lat,lng>, rankby=distance,
  *      type=park.
  *   4. search() returns an Observable of the Places `results` array; ZERO_RESULTS
- *      becomes an empty array. Errors go through handleError().
- *   5. The template renders each result's `name` as a mat-chip.
+ *      becomes an empty array. Errors go through handleError(), which turns them
+ *      into a user-facing message string.
+ *   5. The template renders each result's `name` as a mat-chip, or shows the
+ *      error message / a "No parks found" line.
  *
  * Verified 2026-10-28: a search for ZIP 63109 returned nearby parks when run
  * locally with a valid API key.
@@ -31,15 +33,27 @@ import { catchError, map, switchMap } from 'rxjs/operators';
  *     Maps JavaScript SDK (PlacesService) would remove that dependency.
  *   - apiKey is a placeholder ('REMOVED'). Don't commit a real key; load it from
  *     src/environments instead.
- *   - The spec (googlemaps.service.spec.ts) only checks that the service is created.
- *     It configures no HttpClient provider, so it will likely fail to inject
- *     HttpClient until HttpClientTestingModule is imported.
  */
 
 export const ZIP_PATTERN = /^\d{5}$/;
 
 export function isValidZip(zip: string): boolean {
   return ZIP_PATTERN.test(zip);
+}
+
+// Google returns most failures as HTTP 200 with a non-OK `status`
+function apiStatusMessage(status: string): string {
+  switch (status) {
+    case 'OVER_QUERY_LIMIT':
+    case 'OVER_DAILY_LIMIT':
+      return 'The park search is busy right now. Please try again in a moment.';
+    case 'REQUEST_DENIED':
+      return 'The park search service is unavailable (request denied).';
+    case 'INVALID_REQUEST':
+      return 'The search request was invalid. Please check the ZIP code.';
+    default:
+      return 'Something went wrong while searching. Please try again.';
+  }
 }
 
 interface GeocodeResponse {
@@ -97,8 +111,11 @@ export class GooglemapsService {
 
     return this.http.get<GeocodeResponse>(url1, httpOptions1).pipe(
       map(response => {
-        if (response.status !== 'OK' || !response.results.length) {
-          throw new Error(`Geocode failed: ${response.status}`);
+        if (response.status === 'ZERO_RESULTS' || (response.status === 'OK' && !response.results.length)) {
+          throw new Error(`We couldn't find ZIP code ${zip}. Please check it and try again.`);
+        }
+        if (response.status !== 'OK') {
+          throw new Error(apiStatusMessage(response.status));
         }
         return response.results[0].geometry.location;
       }),
@@ -125,7 +142,7 @@ export class GooglemapsService {
           return [];
         }
         if (response.status !== 'OK') {
-          throw new Error(`Places search failed: ${response.status}`);
+          throw new Error(apiStatusMessage(response.status));
         }
         return response.results;
       }),
@@ -133,20 +150,20 @@ export class GooglemapsService {
     );
   }
 
-  // Error handling 
+  // Error handling: every error reaches the caller as a user-facing message string
   handleError(error: HttpErrorResponse | Error) {
     let errorMessage = '';
     if (!(error instanceof HttpErrorResponse)) {
-      // Non-OK status thrown from the pipe
+      // Non-OK status thrown from the pipe; already user-facing
       errorMessage = error.message;
-    } else if (error.error instanceof ErrorEvent) {
-      // Get client-side error
-      errorMessage = error.error.message;
+    } else if (error.status === 0 || error.error instanceof ErrorEvent) {
+      // Network failure, including a request blocked by CORS
+      errorMessage = 'Network error: could not reach the search service. Check your connection and try again.';
     } else {
-      // Get server-side error
-      errorMessage = `Error Code: ${error.status}\nMessage: ${error.message}`;
+      // Server-side error
+      errorMessage = `The search service returned an error (${error.status}). Please try again later.`;
     }
-    window.alert(errorMessage);
+    console.error(error);
     return throwError(errorMessage);
   }
 

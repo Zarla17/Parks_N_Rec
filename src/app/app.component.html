@@ -15,7 +15,12 @@
     <label>Zip Code</label>
     <input type="text" class="form-control" name="zipcode" [(ngModel)]="zipcode">
 
-    <button mat-raised-button (click)="submit()" [disabled]="zipcode.length !=5">Search</button>
+    <button mat-raised-button (click)="submit()" [disabled]="!zipValid || loading">Search</button>
+
+    <p class="hint" *ngIf="zipcode && !zipValid">Enter a 5-digit ZIP code, e.g. 63109.</p>
+    <p class="status" *ngIf="loading">Searching…</p>
+    <p class="error" role="alert" *ngIf="errorMessage">{{errorMessage}}</p>
+    <p class="status" *ngIf="searchedZip && !parks.length">No parks found near {{searchedZip}}.</p>
   </div>
 
 </div>
