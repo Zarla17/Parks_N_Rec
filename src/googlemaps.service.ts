@@ -43,8 +43,9 @@ import { catchError, map, switchMap, tap } from 'rxjs/operators';
  *     work with a CORS-disabling extension. The Access-Control-* headers set here
  *     are response headers and have no effect on a request. A backend proxy or the
  *     Maps JavaScript SDK (PlacesService) would remove that dependency.
- *   - apiKey is a placeholder ('REMOVED'). Don't commit a real key; load it from
- *     src/environments instead.
+ *   - apiKey is a hard-coded test key for the rate limiting feature (see
+ *     .memory/project/decisions/decision-005.md). Swap it for a placeholder before
+ *     committing a real key.
  */
 
 export const ZIP_PATTERN = /^\d{5}$/;
