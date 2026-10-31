@@ -32,3 +32,25 @@ with `catchError`, rather than patching the existing `.then()` chain.
 - Keeping Promises with a simple `.catch()` added: rejected because it
   would not have let us reuse `handleError()` or support request
   cancellation, for comparable implementation effort.
+
+## When to review or supersede this entry
+
+This entry should be treated as current as long as `GooglemapsService.search()`
+still uses the Observable-based pattern described above. It should be
+reviewed or superseded if any of the following happen:
+
+- The service is refactored away from Observables back to another pattern
+  (e.g., if Angular's own conventions change, or if a future framework
+  upgrade changes what's idiomatic).
+- The US-only restriction (`country:US`) is deliberately removed or
+  loosened to support international search — this would be a real product
+  decision, not a bug fix, and should get its own new entry rather than
+  silently contradicting this one.
+- The search function's single-caller assumption changes (currently only
+  `AppComponent.submit()` calls it) — if a second caller is added, the
+  cancellation behavior from `switchMap` may need to be reconsidered, since
+  it currently assumes only one active search makes sense at a time.
+
+If any of these occur, add a new dated entry referencing this one rather
+than editing this file directly, so the original reasoning remains visible
+even after it's superseded.
