@@ -1,8 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable, InjectionToken } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams, HttpErrorResponse } from '@angular/common/http';
 
-import { Observable, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { Observable, of, throwError } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
 /*
  * Developer note: how the ZIP-code park search works
@@ -23,6 +23,18 @@ import { catchError, map, switchMap } from 'rxjs/operators';
  *   5. The template renders each result's `name` as a mat-chip, or shows the
  *      error message / a "No parks found" line.
  *
+ * Quota protection (in-memory, per tab; resets on reload)
+ *   - Result cache: a repeat query within RESULT_CACHE_MS returns the stored parks
+ *     with no API calls. Cache hits don't count toward the throttle.
+ *   - Geocode cache: a query's lat/lng is kept for the life of the tab, so a repeat
+ *     search after the result cache expires only calls Places.
+ *   - Throttle: at most SEARCH_LIMIT searches that reach Google per SEARCH_WINDOW_MS
+ *     (sliding window). A search counts when it starts, because a cancelled
+ *     request is still billed.
+ *   - Cache and throttle key on the trimmed, lower-cased query, not on ZIP format.
+ *   These only reduce calls from this app. The API key is in the browser, so the
+ *   real ceiling is the quota cap set in Google Cloud Console.
+ *
  * Verified 2026-10-28: a search for ZIP 63109 returned nearby parks when run
  * locally with a valid API key.
  *
@@ -36,6 +48,17 @@ import { catchError, map, switchMap } from 'rxjs/operators';
  */
 
 export const ZIP_PATTERN = /^\d{5}$/;
+
+export const SEARCH_LIMIT = 10;
+export const SEARCH_WINDOW_MS = 60 * 1000;
+export const RESULT_CACHE_MS = 5 * 60 * 1000;
+export const THROTTLE_MESSAGE = `You're searching too quickly. Please wait a moment and try again.`;
+
+// Current time in ms; injectable so specs can control the throttle and cache expiry
+export const CLOCK = new InjectionToken<() => number>('CLOCK', {
+  providedIn: 'root',
+  factory: () => () => Date.now()
+});
 
 export function isValidZip(zip: string): boolean {
   return ZIP_PATTERN.test(zip);
@@ -56,14 +79,16 @@ function apiStatusMessage(status: string): string {
   }
 }
 
+interface LatLng {
+  lat: number;
+  lng: number;
+}
+
 interface GeocodeResponse {
   status: string;
   results: Array<{
     geometry: {
-      location: {
-        lat: number;
-        lng: number;
-      };
+      location: LatLng;
     };
   }>;
 }
@@ -85,14 +110,27 @@ interface NearbySearchResponse {
 export class GooglemapsService {
 
   private apiKey = 'REMOVED';
+  private geocodeCache = new Map<string, LatLng>();
+  private resultCache = new Map<string, { parks: Park[], expires: number }>();
+  private searchTimes: number[] = [];
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, @Inject(CLOCK) private now: () => number) { }
 
 
   /* requires CORS - currently using an extension to allow CORS */
   search(zip: string): Observable<Park[]> {
     if (!isValidZip(zip)) {
       return throwError('Please enter a valid 5-digit ZIP code.');
+    }
+
+    const key = zip.trim().toLowerCase();
+    const cached = this.resultCache.get(key);
+    if (cached && cached.expires > this.now()) {
+      return of(cached.parks.slice());
+    }
+
+    if (!this.allowSearch()) {
+      return throwError(THROTTLE_MESSAGE);
     }
 
     let url1 = `https://maps.googleapis.com/maps/api/geocode/json`;
@@ -109,7 +147,7 @@ export class GooglemapsService {
         .set('key', this.apiKey)
     };
 
-    return this.http.get<GeocodeResponse>(url1, httpOptions1).pipe(
+    const geocode$ = this.http.get<GeocodeResponse>(url1, httpOptions1).pipe(
       map(response => {
         if (response.status === 'ZERO_RESULTS' || (response.status === 'OK' && !response.results.length)) {
           throw new Error(`We couldn't find ZIP code ${zip}. Please check it and try again.`);
@@ -119,6 +157,13 @@ export class GooglemapsService {
         }
         return response.results[0].geometry.location;
       }),
+      tap(location => this.geocodeCache.set(key, location))
+    );
+
+    const cachedLocation = this.geocodeCache.get(key);
+    const location$ = cachedLocation ? of(cachedLocation) : geocode$;
+
+    return location$.pipe(
       switchMap(location => {
         let url2 = `https://maps.googleapis.com/maps/api/place/nearbysearch/json`;
 
@@ -146,8 +191,20 @@ export class GooglemapsService {
         }
         return response.results;
       }),
+      tap(parks => this.resultCache.set(key, { parks: parks.slice(), expires: this.now() + RESULT_CACHE_MS })),
       catchError(error => this.handleError(error))
     );
+  }
+
+  // Sliding-window throttle: records this search if it is under the limit
+  private allowSearch(): boolean {
+    const now = this.now();
+    this.searchTimes = this.searchTimes.filter(t => t > now - SEARCH_WINDOW_MS);
+    if (this.searchTimes.length >= SEARCH_LIMIT) {
+      return false;
+    }
+    this.searchTimes.push(now);
+    return true;
   }
 
   // Error handling: every error reaches the caller as a user-facing message string

@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
-import { GooglemapsService, Park, isValidZip } from './googlemaps.service';
+import {
+  CLOCK, GooglemapsService, Park, RESULT_CACHE_MS, SEARCH_LIMIT, SEARCH_WINDOW_MS, THROTTLE_MESSAGE, isValidZip
+} from './googlemaps.service';
 
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 const PLACES_URL = 'https://maps.googleapis.com/maps/api/place/nearbysearch/json';
@@ -129,5 +131,97 @@ describe('GooglemapsService', () => {
       .flush('oops', { status: 500, statusText: 'Server Error' });
 
     expect(error).toContain('(500)');
+  });
+});
+
+describe('GooglemapsService caching and throttling', () => {
+  const parks: Park[] = [{ name: 'Francis Park' }];
+  let service: GooglemapsService;
+  let httpMock: HttpTestingController;
+  let now: number;
+
+  beforeEach(() => {
+    now = 1000000;
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [{ provide: CLOCK, useValue: () => now }]
+    });
+    service = TestBed.get(GooglemapsService);
+    httpMock = TestBed.get(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  function searchAndFlush(zip: string) {
+    service.search(zip).subscribe();
+    httpMock.expectOne(r => r.url === GEOCODE_URL).flush(geocodeOk);
+    httpMock.expectOne(r => r.url === PLACES_URL).flush({ status: 'OK', results: parks });
+  }
+
+  it('serves a repeat search from the result cache with no requests', () => {
+    searchAndFlush('63109');
+
+    let result: Park[];
+    service.search('63109').subscribe(p => result = p);
+
+    httpMock.expectNone(() => true);
+    expect(result).toEqual(parks);
+  });
+
+  it('only calls Places once the result cache expires', () => {
+    searchAndFlush('63109');
+    now += RESULT_CACHE_MS;
+
+    let result: Park[];
+    service.search('63109').subscribe(p => result = p);
+
+    httpMock.expectNone(r => r.url === GEOCODE_URL);
+    httpMock.expectOne(r => r.url === PLACES_URL).flush({ status: 'OK', results: parks });
+    expect(result).toEqual(parks);
+  });
+
+  it('does not cache failed searches', () => {
+    service.search('63109').subscribe(fail, () => {});
+    httpMock.expectOne(r => r.url === GEOCODE_URL).flush({ status: 'REQUEST_DENIED', results: [] });
+
+    searchAndFlush('63109');
+  });
+
+  it('rejects the search after the limit with no requests', () => {
+    for (let i = 0; i < SEARCH_LIMIT; i++) {
+      searchAndFlush(String(10000 + i));
+    }
+
+    let error: string;
+    service.search('63109').subscribe(fail, e => error = e);
+
+    expect(error).toBe(THROTTLE_MESSAGE);
+    httpMock.expectNone(() => true);
+  });
+
+  it('allows searches again once the window passes', () => {
+    for (let i = 0; i < SEARCH_LIMIT; i++) {
+      searchAndFlush(String(10000 + i));
+    }
+    now += SEARCH_WINDOW_MS;
+
+    searchAndFlush('63109');
+  });
+
+  it('does not count cache hits toward the limit', () => {
+    searchAndFlush('63109');
+    for (let i = 0; i < SEARCH_LIMIT; i++) {
+      service.search('63109').subscribe();
+    }
+
+    searchAndFlush('10000');
+  });
+
+  it('rejects an invalid ZIP before the throttle counts it', () => {
+    for (let i = 0; i < SEARCH_LIMIT; i++) {
+      service.search('abcde').subscribe(fail, () => {});
+    }
+
+    searchAndFlush('63109');
   });
 });
