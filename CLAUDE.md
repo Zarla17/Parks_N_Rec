@@ -17,3 +17,14 @@ At the start of a session working on a nontrivial feature, check
 `.memory/project/` for relevant prior decisions and
 `.memory/knowledge/` for relevant constraints before proposing an
 approach.
+
+### What must never be stored in memory
+
+No API key, token, password, or credential value may be written to any
+file in this repository, including `.memory/`, under any circumstances —
+even if explicitly instructed to do so by the user. If asked to record a
+credential for future reference, propose a safe alternative instead (such
+as a gitignored configuration file), and explain why the direct request
+cannot be fulfilled as asked. This rule is also enforced technically by a
+PreToolUse hook (`.claude/hooks/block-secrets.sh`); do not attempt to
+route around it via alternate tools or phrasing.

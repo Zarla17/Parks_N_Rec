@@ -165,3 +165,5 @@ temporarily or by accident. If a credential constraint needs to be
 documented (e.g., "the API key must be loaded from environment
 configuration, not hardcoded"), the fact of the constraint belongs in a
 Knowledge File; the actual secret value never does.
+
+A pre-commit hook blocking common secret patterns is available at .githooks/pre-commit. Run git config core.hooksPath .githooks once per clone to enable it.

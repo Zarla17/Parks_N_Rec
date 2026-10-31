@@ -1,0 +1,10 @@
+#!/bin/bash
+# Blocks commits containing content matching common secret patterns.
+
+if git diff --cached | grep -qE 'AIzaSy[A-Za-za0-9_-]{33}'; then
+  echo "COMMIT BLOCKED: staged changes contain a string matching a Google API key pattern."
+  echo "Remove the secret before committing."
+  exit 1
+fi
+
+exit 0
