@@ -1,44 +1,66 @@
-import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { MatChipsModule } from '@angular/material/chips';
+import { Component, OnDestroy } from '@angular/core';
+import { Subscription } from 'rxjs';
 
-import { GooglemapsService } from '../googlemaps.service';
+import { GooglemapsService, Park, isValidZip } from '../googlemaps.service';
 
 @Component({
   selector: 'app-root',
+  standalone: false,
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
+  styleUrls: ['./app.component.scss']
 })
-export class AppComponent {
+export class AppComponent implements OnDestroy {
 
   title = 'parksAndRec';
   zipcode = '';
-  parks = [];
+  parks: Park[] = [];
+  errorMessage = '';
+  loading = false;
+  searchedZip = '';
+
+  private searchSub?: Subscription;
 
   constructor(private service: GooglemapsService) {
 
   }
 
-  submit() {
-    console.log('submit button clicked');
-    console.log(this.zipcode);
-
-    this.service.search().then(
-      response => {
-        console.log(response.results);
-        this.parks = response.results;
-      }
-      // ,
-      // error => {
-      //   console.log(error);
-      // }
-    );
-
-
-
-
+  get zipValid(): boolean {
+    return isValidZip(this.zipcode);
   }
 
+  submit() {
+    if (!this.zipValid) {
+      return;
+    }
 
+    // Cancel a search that's still in flight so it can't overwrite this one
+    if (this.searchSub) {
+      this.searchSub.unsubscribe();
+    }
+
+    const zip = this.zipcode;
+    this.loading = true;
+    this.errorMessage = '';
+    this.parks = [];
+    this.searchedZip = '';
+
+    this.searchSub = this.service.search(zip).subscribe(
+      (parks: Park[]) => {
+        this.parks = parks;
+        this.searchedZip = zip;
+        this.loading = false;
+      },
+      (message: string) => {
+        this.errorMessage = message;
+        this.loading = false;
+      }
+    );
+  }
+
+  ngOnDestroy() {
+    if (this.searchSub) {
+      this.searchSub.unsubscribe();
+    }
+  }
 
 }

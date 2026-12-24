@@ -1,0 +1,72 @@
+.container {
+  position: relative;
+  height: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  background-image: url("../assets/images/park.jpg");
+}
+
+h1 {
+  font-family: "Faster One";
+  font-size: 80px;
+  color: lime;
+  // margin-top: 0;
+  // margin-bottom: 0;
+  // position: absolute;
+  // top: 5px;
+  // right: 175px;
+}
+
+.background {
+  width: 100%;
+}
+
+.zelda {
+  // margin-top: -50em;
+  // margin-left: 25em;
+  max-width: 25%;
+}
+
+label {
+  font-weight: bold;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+input {
+  width: 25%;
+  padding: 12px 20px;
+  margin-bottom: 20px;
+  box-sizing: border-box;
+  border: 2px dashed red;
+}
+
+.projectForm {
+  // position: absolute;
+  // right: 0;
+  // top: 300px;
+  width: 47%;
+  background-color: white;
+  padding: 20px;
+  border-radius: 20px;
+
+  button {
+    margin-left: 20px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .hint {
+    color: #666;
+  }
+
+  .error {
+    color: #c62828;
+    font-weight: bold;
+  }
+}

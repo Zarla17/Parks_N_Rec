@@ -3,29 +3,33 @@
 <header>
 </header>
 
-<div class=container>
+<div class="container">
 
-  <img class="background" src="../assets/images/park.jpg" />
+  <h1>
+    Parks&nbsp;&nbsp;&nbsp;&&nbsp;&nbsp;&nbsp;Rec
+  </h1>
 
-  <div style="text-align:center">
-
-    <h1>
-      Parks&nbsp;&nbsp;&nbsp;&&nbsp;&nbsp;&nbsp;Rec
-    </h1>
-  </div>
   <img align="center" class="zelda" alt="Zelda Shield" src="../assets/images/shield.png">
+
+  <div class="projectForm">
+    <label>Zip Code</label>
+    <input type="text" class="form-control" name="zipcode" [(ngModel)]="zipcode">
+
+    <button mat-raised-button (click)="submit()" [disabled]="!zipValid || loading">Search</button>
+
+    <p class="hint" *ngIf="zipcode && !zipValid">Enter a 5-digit ZIP code, e.g. 63109.</p>
+    <p class="status" *ngIf="loading">Searching…</p>
+    <p class="error" role="alert" *ngIf="errorMessage">{{errorMessage}}</p>
+    <p class="status" *ngIf="searchedZip && !parks.length">No parks found near {{searchedZip}}.</p>
+  </div>
+
 </div>
 
 
 
-<label>Zip Code</label>
-<input type="text" class="form-control" name="zipcode" [(ngModel)]="zipcode">
 
-<button mat-button (click)="submit()" [disabled]="zipcode.length !=5">Search</button>
+<!-- <p *ngFor="let park of parks">{{park?.name}}</p> -->
 
-
-<p *ngFor="let park of parks">{{park?.name}}</p>
-
-<mat-chip-list>
+<mat-chip-set>
   <mat-chip *ngFor="let park of parks">{{park?.name}}</mat-chip>
-</mat-chip-list>
+</mat-chip-set>
