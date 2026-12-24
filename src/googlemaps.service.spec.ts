@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import {
-  CLOCK, GooglemapsService, Park, RESULT_CACHE_MS, SEARCH_LIMIT, SEARCH_WINDOW_MS, THROTTLE_MESSAGE, isValidZip
+  CLOCK, GooglemapsService, Park, RESULT_CACHE_MS, SEARCH_LIMIT, SEARCH_WINDOW_MS, THROTTLE_MESSAGE,
+  isValidZip
 } from './googlemaps.service';
 
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
@@ -33,8 +34,8 @@ describe('GooglemapsService', () => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule]
     });
-    service = TestBed.get(GooglemapsService);
-    httpMock = TestBed.get(HttpTestingController);
+    service = TestBed.inject(GooglemapsService);
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => httpMock.verify());
@@ -146,8 +147,8 @@ describe('GooglemapsService caching and throttling', () => {
       imports: [HttpClientTestingModule],
       providers: [{ provide: CLOCK, useValue: () => now }]
     });
-    service = TestBed.get(GooglemapsService);
-    httpMock = TestBed.get(HttpTestingController);
+    service = TestBed.inject(GooglemapsService);
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => httpMock.verify());

@@ -5,6 +5,7 @@ import { GooglemapsService, Park, isValidZip } from '../googlemaps.service';
 
 @Component({
   selector: 'app-root',
+  standalone: false,
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
@@ -15,10 +16,9 @@ export class AppComponent implements OnDestroy {
   parks: Park[] = [];
   errorMessage = '';
   loading = false;
-  // ZIP of the last completed search, used for the "No parks found" message
   searchedZip = '';
 
-  private searchSub: Subscription;
+  private searchSub?: Subscription;
 
   constructor(private service: GooglemapsService) {
 

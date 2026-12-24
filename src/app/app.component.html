@@ -3,7 +3,7 @@
 <header>
 </header>
 
-<div class="container" fxLayout="column" fxLayoutAlign="space-between center">
+<div class="container">
 
   <h1>
     Parks&nbsp;&nbsp;&nbsp;&&nbsp;&nbsp;&nbsp;Rec
@@ -30,6 +30,6 @@
 
 <!-- <p *ngFor="let park of parks">{{park?.name}}</p> -->
 
-<mat-chip-list>
+<mat-chip-set>
   <mat-chip *ngFor="let park of parks">{{park?.name}}</mat-chip>
-</mat-chip-list>
+</mat-chip-set>

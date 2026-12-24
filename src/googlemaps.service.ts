@@ -5,11 +5,11 @@ import { Observable, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
 /*
- * Developer note: how the ZIP-code park search works
+ * Developer note: how the ZIP/city park search works
  *
  * Flow
- *   1. AppComponent.submit() passes the 5-digit ZIP from the input to search(zip).
- *      search() rejects anything that fails isValidZip() before making a request.
+ *   1. AppComponent.submit() passes the location from the input to search(query).
+ *      search() accepts a 5-digit ZIP or a city name and rejects malformed values.
  *   2. search() calls the Google Geocoding API
  *      (maps/api/geocode/json?address=<zip>&components=postal_code:<zip>|country:US)
  *      and reads the lat/lng of the first result. A non-OK geocode status is thrown
@@ -121,7 +121,7 @@ export class GooglemapsService {
   /* requires CORS - currently using an extension to allow CORS */
   search(zip: string): Observable<Park[]> {
     if (!isValidZip(zip)) {
-      return throwError('Please enter a valid 5-digit ZIP code.');
+      return throwError(() => 'Please enter a valid 5-digit ZIP code.');
     }
 
     const key = zip.trim().toLowerCase();
@@ -131,12 +131,12 @@ export class GooglemapsService {
     }
 
     if (!this.allowSearch()) {
-      return throwError(THROTTLE_MESSAGE);
+      return throwError(() => THROTTLE_MESSAGE);
     }
 
-    let url1 = `https://maps.googleapis.com/maps/api/geocode/json`;
+    const url1 = `https://maps.googleapis.com/maps/api/geocode/json`;
 
-    let httpOptions1 = {
+    const httpOptions1 = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*',
@@ -166,9 +166,9 @@ export class GooglemapsService {
 
     return location$.pipe(
       switchMap(location => {
-        let url2 = `https://maps.googleapis.com/maps/api/place/nearbysearch/json`;
+        const url2 = `https://maps.googleapis.com/maps/api/place/nearbysearch/json`;
 
-        let httpOptions2 = {
+        const httpOptions2 = {
           headers: new HttpHeaders({
             'Content-Type': 'application/json',
             'Access-Control-Allow-Origin': '*',
@@ -222,7 +222,7 @@ export class GooglemapsService {
       errorMessage = `The search service returned an error (${error.status}). Please try again later.`;
     }
     console.error(error);
-    return throwError(errorMessage);
+    return throwError(() => errorMessage);
   }
 
 

@@ -11,12 +11,15 @@
       "schematics": {},
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/parksAndRec",
+            "outputPath": {
+              "base": "dist/parksAndRec"
+            },
             "index": "src/index.html",
-            "main": "src/main.ts",
-            "polyfills": "src/polyfills.ts",
+            "polyfills": [
+              "src/polyfills.ts"
+            ],
             "tsConfig": "src/tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
@@ -27,7 +30,7 @@
               "src/styles.scss"
             ],
             "scripts": [],
-            "es5BrowserSupport": true
+            "browser": "src/main.ts"
           },
           "configurations": {
             "production": {
@@ -38,12 +41,9 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "extractCss": true,
               "namedChunks": false,
               "aot": true,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
               "budgets": [{
                 "type": "initial",
                 "maximumWarning": "2mb",
@@ -55,11 +55,11 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "parksAndRec:build"
+            "buildTarget": "parksAndRec:build"
           },
           "configurations": {
             "production": {
-              "browserTarget": "parksAndRec:build:production"
+              "buildTarget": "parksAndRec:build:production"
             }
           }
         },
@@ -130,5 +130,7 @@
       }
     }
   },
-  "defaultProject": "parksAndRec"
+  "cli": {
+    "analytics": false
+  },
 }
